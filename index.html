@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clima y turnos DiDi</title>
+<meta name="claude:search" content="Planificador de turnos de conducción según el pronóstico horario de CABA. Combina varios modelos meteorológicos, clasifica cada hora en verde, amarillo o rojo y recomienda si hacer el turno de mañana y el de tarde. Incluye gráfico del día, comparación de modelos, informe en texto y un diario para calibrar la tolerancia al calor.">
+<meta name="theme-color" content="#0b1433">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;800&family=Red+Hat+Text:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="band top">
+  <div class="wrap">
+    <div class="bar">
+      <h1>Clima y turnos</h1>
+      <div class="ctl">
+        <label for="day" class="sr">Día</label>
+        <select id="day"></select>
+        <button id="refresh" type="button">Actualizar</button>
+      </div>
+    </div>
+    <p id="status" class="status">Consultando pronósticos de CABA…</p>
+
+    <div id="verdict" class="verdict"></div>
+
+    <div class="shifts">
+      <article id="shiftA" class="shift"></article>
+      <article id="shiftB" class="shift"></article>
+    </div>
+
+    <figure class="chartbox">
+      <svg id="chart" role="img" aria-label="Evolución horaria de temperatura, sensación de manejo y punto de rocío"></svg>
+      <figcaption>
+        <span><i class="k ke"></i>Sensación de manejo</span>
+        <span><i class="k kt"></i>Temperatura</span>
+        <span><i class="k kd"></i>Punto de rocío</span>
+        <span><i class="k ks"></i>Rango entre modelos</span>
+      </figcaption>
+    </figure>
+    <div id="strip" class="strip"></div>
+  </div>
+</header>
+
+<nav class="band navband">
+  <div class="wrap scroll">
+    <a href="#informe">Informe</a><a href="#horario">Por hora</a><a href="#modelos">Modelos</a><a href="#historial">Historial</a><a href="#ajustes">Ajustes</a>
+  </div>
+</nav>
+
+<main>
+  <section id="informe" class="band">
+    <div class="wrap">
+      <h2>Informe del día</h2>
+      <div id="report" class="report"></div>
+      <div class="figs" id="figs"></div>
+    </div>
+  </section>
+
+  <section id="horario" class="band alt">
+    <div class="wrap">
+      <h2>Pronóstico hora por hora</h2>
+      <p class="note">Valores de consenso entre modelos. «Manejo» es la temperatura equivalente dentro del auto sin aire: suma humedad y sol y resta viento.</p>
+      <div class="scroll"><table id="hours" class="hours"></table></div>
+    </div>
+  </section>
+
+  <section id="modelos" class="band">
+    <div class="wrap">
+      <h2>Qué dice cada modelo</h2>
+      <p id="modelNote" class="note"></p>
+      <div id="models" class="models"></div>
+    </div>
+  </section>
+
+  <section id="historial" class="band alt">
+    <div class="wrap">
+      <h2>Cómo fue la jornada</h2>
+      <p class="note">Registrá cada turno al terminarlo. Con esos registros la página propone ajustar tu tolerancia.</p>
+      <form id="logForm" class="logform">
+        <label>Fecha <input id="lDate" type="date" required></label>
+        <label>Turno
+          <select id="lShift"><option value="A">Mañana 07–11</option><option value="B">Tarde 15–19</option></select>
+        </label>
+        <label>Temperatura que sentiste (°C) <input id="lTemp" type="number" step="0.5" inputmode="decimal"></label>
+        <label>Calor
+          <select id="lHeat"><option value="0">Cómodo</option><option value="1">Moderado</option><option value="2">Intenso</option></select>
+        </label>
+        <label>Cielo
+          <select id="lSky"><option value="sol">Sol directo</option><option value="mixto">Parcial</option><option value="nublado">Nublado</option></select>
+        </label>
+        <fieldset>
+          <label class="chk"><input id="lHum" type="checkbox"> La humedad molestó</label>
+          <label class="chk"><input id="lPhone" type="checkbox"> El teléfono se recalentó</label>
+          <label class="chk"><input id="lDone" type="checkbox" checked> Completé el turno cómodo</label>
+        </fieldset>
+        <label class="wide">Notas <input id="lNote" type="text" maxlength="200"></label>
+        <button type="submit">Guardar jornada</button>
+      </form>
+      <div id="calib" class="calib"></div>
+      <div class="scroll"><table id="logTable" class="logs"></table></div>
+      <div class="row">
+        <button id="exportBtn" type="button" class="ghost">Copiar historial (JSON)</button>
+        <button id="importBtn" type="button" class="ghost">Importar historial</button>
+      </div>
+      <textarea id="importBox" class="importbox" hidden placeholder="Pegá acá el JSON exportado y volvé a tocar Importar"></textarea>
+    </div>
+  </section>
+
+  <section id="ajustes" class="band">
+    <div class="wrap">
+      <h2>Umbrales</h2>
+      <p class="note">Parámetros de diseño, no límites médicos. Cambialos según tu experiencia; se guardan en este navegador.</p>
+      <form id="setForm" class="setform">
+        <label>Tolerancia (°C manejo) <input id="sTol" type="number" step="0.5"></label>
+        <label>Margen de la mañana (°C) <input id="sMorn" type="number" step="0.5"></label>
+        <label>Rocío verde hasta (°C) <input id="sDpG" type="number" step="0.5"></label>
+        <label>Rocío rojo desde (°C) <input id="sDpR" type="number" step="0.5"></label>
+        <label>Rojo desde (°C sobre tolerancia) <input id="sRed" type="number" step="0.5"></label>
+        <label>Ráfaga peligrosa (km/h) <input id="sGust" type="number" step="5"></label>
+        <button type="submit">Guardar umbrales</button>
+        <button type="button" id="resetSet" class="ghost">Restablecer</button>
+      </form>
+      <p class="note small">Fuente: <a href="https://open-meteo.com/">Open-Meteo</a> (ECMWF, GFS, ICON, GEM, Météo-France, UKMO). Alertas oficiales: <a href="https://www.smn.gob.ar/alertas">SMN · Alertas</a> · <a href="https://www.smn.gob.ar/radar">Radar</a> · Comparar en <a href="https://www.windy.com/-34.610/-58.440">Windy</a>.</p>
+    </div>
+  </section>
+</main>
+
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
